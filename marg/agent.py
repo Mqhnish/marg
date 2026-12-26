@@ -46,7 +46,7 @@ def _merge_usage(total: dict, usage: dict) -> None:
 def compact_history(history: list[dict], budget: int = HISTORY_CHAR_BUDGET,
                     keep_recent: int = KEEP_RECENT_OUTPUTS) -> int:
     """Stub out the oldest tool outputs until the history fits the budget. Returns how many."""
-    size = sum(len(json.dumps(item)) for item in history)
+    size = len(json.dumps(history))
     outputs = [i for i in history if i.get("type") == "function_call_output" or i.get("role") == "tool"]
     stubbed = 0
     for item in outputs[:max(0, len(outputs) - keep_recent)]:
@@ -58,7 +58,10 @@ def compact_history(history: list[dict], budget: int = HISTORY_CHAR_BUDGET,
             continue
         last_line = text.rstrip().rsplit("\n", 1)[-1]
         stub = STUB + (last_line if last_line.startswith("[") else text[:80])
-        size -= len(text) - len(stub)
+        saved = len(json.dumps(text)) - len(json.dumps(stub))
+        if saved <= 0:
+            continue
+        size -= saved
         item[key] = stub
         stubbed += 1
     return stubbed

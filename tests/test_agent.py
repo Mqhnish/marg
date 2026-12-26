@@ -236,6 +236,27 @@ def test_compact_history_stubs_oldest_outputs_first():
     assert [i["call_id"] for i in history if i.get("type") == "function_call_output"] == ["c0", "c1", "c2", "c3", "c4"]
 
 
+def test_compact_history_stops_when_serialized_history_fits():
+    from marg.agent import compact_history
+
+    recent = "x" * 1000
+    history = [
+        {"role": "tool", "content": "தமிழ்" * 100 + "\n[app.py: lines 1-10 of 10]"},
+        {"role": "tool", "content": recent},
+    ]
+    assert compact_history(history, budget=1500, keep_recent=0) == 1
+    assert len(json.dumps(history)) <= 1500
+    assert history[1]["content"] == recent
+
+
+def test_compact_history_does_not_expand_short_outputs():
+    from marg.agent import compact_history
+
+    history = [{"type": "function_call_output", "output": "no matches"}]
+    assert compact_history(history, budget=1, keep_recent=0) == 0
+    assert history[0]["output"] == "no matches"
+
+
 def test_long_runs_resend_shortened_history(sample_repo, monkeypatch):
     monkeypatch.setattr("marg.agent.HISTORY_CHAR_BUDGET", 2000)
     monkeypatch.setattr("marg.agent.KEEP_RECENT_OUTPUTS", 1)
